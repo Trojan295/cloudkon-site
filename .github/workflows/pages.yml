@@ -37,7 +37,9 @@ jobs:
           rm -rf site/.git site/.github
           if git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY" refs/heads/play-builds; then
             git clone -q --depth 1 -b play-builds "https://github.com/$GITHUB_REPOSITORY" builds
-            cp -r builds/engine builds/farkle site/
+            # The branch may hold no build at all (the last PR closed).
+            rm -rf builds/.git builds/.github
+            cp -r builds/. site/
           fi
           test -s site/index.html && test -s site/app-ads.txt && test -s site/farkle/privacy.html
           du -sh site
