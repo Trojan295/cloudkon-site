@@ -25,7 +25,7 @@ body{display:grid;place-items:center}
 #stage{position:relative;overflow:hidden;width:100vw;height:100vh;height:100svh;container-type:size}
 @media (min-aspect-ratio:3/4){#stage{width:56.25vh;box-shadow:0 0 60px #000a}}
 #card{position:absolute;inset:0;visibility:hidden;color:#fff;text-align:center;
-  background:linear-gradient(#0000 38%,#0d1a14d9 62%,#0a1510 82%),url(assets/tree.webp) center top/cover #0a1510}
+  background:linear-gradient(#0000 42%,#0a1510d9 66%,#0a1510 84%),url(assets/tree-night.webp) center top/cover #0a1510}
 .ready #card{visibility:visible}
 #card::after{content:"";position:absolute;inset:3.7cqw;border:1.5px solid #d9bd84;outline:1px solid #d9bd8466;outline-offset:-7px;pointer-events:none}
 #text{position:absolute;left:9cqw;right:9cqw;bottom:calc(8cqw + env(safe-area-inset-bottom));
@@ -97,6 +97,7 @@ function layout() {
   cells = { nx: 20, ny: Math.round(20 * H / W) }; hit = new Set();
   if (!done) drawCover();
   fitText();
+  textTop = text.offsetTop + $('wishes').previousElementSibling.offsetTop;
   flakes = Array.from({ length: 55 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: .8 + Math.random() * 2.4, p: Math.random() * 7 }));
 }
 
@@ -167,14 +168,14 @@ cover.addEventListener('pointermove', e => {
 for (const t of ['pointerup', 'pointercancel']) cover.addEventListener(t, e => { if (e.pointerId === active) { active = null; last = null; } });
 cover.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); reveal(); } });
 
-let prev = 0;
+let prev = 0, textTop = 0;
 function fall(t) {
   const dt = Math.min(50, t - prev) / 1000; prev = t;
   sx.clearRect(0, 0, W, H); sx.fillStyle = '#fff';
   for (const f of flakes) {
     f.y += (14 + f.r * 14) * dt; f.x += Math.sin(t / 1400 + f.p) * 9 * dt;
     if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
-    sx.globalAlpha = .3 + f.r * .18;
+    sx.globalAlpha = (.3 + f.r * .18) * (f.y > textTop ? .2 : 1); // keep the wishes readable
     sx.beginPath(); sx.arc(f.x, f.y, f.r, 0, 7); sx.fill();
   }
   requestAnimationFrame(fall);
