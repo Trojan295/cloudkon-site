@@ -1,0 +1,52 @@
+# yamllint disable rule:line-length rule:document-start rule:truthy
+name: Publish cloudkon.net
+
+# The site = main + the game builds from the play-builds branch (Farkle's web.yml writes it,
+# always as one commit; it carries a copy of this file, so a push there runs this too).
+on:
+  push:
+    branches: [main, play-builds]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One at a time; each run takes the newest state of both branches, so skipped ones lose nothing.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: site
+          persist-credentials: false
+
+      - name: Add the game builds
+        run: |
+          rm -rf site/.git site/.github
+          if git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY" refs/heads/play-builds; then
+            git clone -q --depth 1 -b play-builds "https://github.com/$GITHUB_REPOSITORY" builds
+            # The branch may hold no build at all (the last PR closed).
+            rm -rf builds/.git builds/.github
+            cp -r builds/. site/
+          fi
+          test -s site/index.html && test -s site/app-ads.txt && test -s site/farkle/privacy.html
+          du -sh site
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
